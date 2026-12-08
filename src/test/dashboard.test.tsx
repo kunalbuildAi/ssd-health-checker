@@ -226,4 +226,31 @@ describe("SSD Guardian Dashboard & Capybara UI", () => {
     fireEvent.click(screen.getByRole("button", { name: /Acknowledge/i }));
     expect(onAck).toHaveBeenCalledWith(7);
   });
+
+  it("displays and dismisses first-run onboarding in App", async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new Error("offline test"))
+    );
+
+    render(<App />);
+    expect(screen.getByText("Welcome to SSD Guardian")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Got it/i }));
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Welcome to SSD Guardian")
+      ).not.toBeInTheDocument();
+    });
+    expect(store.get("ssd_guardian_onboarding_dismissed_v1")).toBe("true");
+  });
 });

@@ -399,6 +399,22 @@ fn drive_specific_temperature_thresholds_are_used_only_when_supplied() {
         "Test Spec Sheet"
     );
 
+    // Also verify when drive is warm (64C) below WCTEMP (86C), wording stays accurate
+    let mut below_wctemp = crystaldiskinfo_hfs512_input();
+    below_wctemp.specs = ManufacturerSpecs {
+        rated_tbw_tb: None,
+        warning_temp_c: Some(86),
+        critical_temp_c: Some(87),
+        max_operating_temp_c: None,
+        source_note: Some("NVMe Identify Controller".to_string()),
+    };
+    let rep_below = analyze_drive(&below_wctemp);
+    let temp_below = metric(&rep_below, "temperature");
+    assert!(temp_below
+        .explanation
+        .what_it_means
+        .contains("below its hardware-reported warning threshold (86°C)"));
+
     let writes = metric(&report, "lifetime_writes");
     assert!(writes.manufacturer_threshold.is_some());
     assert!(writes.explanation.summary.contains("300 TBW"));

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 280" width="1100" height="280" role="img" aria-label="SSD Guardian Rust, SQLite WAL, Named Pipe IPC, and Tauri v2 Architecture">
+  <rect width="1100" height="280" rx="14" fill="#11161C" stroke="#2D3947" stroke-width="2" />
+  <text x="550" y="34" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#F1F5F9">Single-Service Architecture — Zero Cloud · Firewall-Free Local IPC</text>
+
+  <!-- Box 1: Hardware & OS -->
+  <rect x="30" y="62" width="225" height="182" rx="12" fill="#1A212B" stroke="#364659" />
+  <text x="142" y="90" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#6CB6F5">Hardware &amp; Windows OS</text>
+  <text x="48" y="120" font-family="Consolas, monospace" font-size="12" fill="#CBD5E1">• NVMe Log Page 02h</text>
+  <text x="48" y="144" font-family="Consolas, monospace" font-size="12" fill="#CBD5E1">• Identify (WCTEMP/CCTEMP)</text>
+  <text x="48" y="168" font-family="Consolas, monospace" font-size="12" fill="#CBD5E1">• IOCTL_DISK_PERFORMANCE</text>
+  <text x="48" y="192" font-family="Consolas, monospace" font-size="12" fill="#CBD5E1">• ETW Kernel DiskIo</text>
+  <text x="48" y="216" font-family="Consolas, monospace" font-size="12" fill="#9AA7B8">• Win32 GetProcessIo</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="255" y1="152" x2="295" y2="152" stroke="#5DD393" stroke-width="2.5" />
+  <polygon points="295,146 307,152 295,158" fill="#5DD393" />
+
+  <!-- Box 2: Service + Core + SQLite -->
+  <rect x="308" y="62" width="275" height="182" rx="12" fill="#1A212B" stroke="#2D6A49" />
+  <text x="445" y="90" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#5DD393">ssd-guardian-service</text>
+  <text x="326" y="120" font-family="Segoe UI, sans-serif" font-size="12" fill="#CBD5E1">• Rust 5-Q Explanation Engine</text>
+  <text x="326" y="144" font-family="Segoe UI, sans-serif" font-size="12" fill="#CBD5E1">• Bounded ETW Queue (8,192)</text>
+  <text x="326" y="168" font-family="Segoe UI, sans-serif" font-size="12" fill="#CBD5E1">• Batched SQLite WAL (60s tx)</text>
+  <text x="326" y="192" font-family="Segoe UI, sans-serif" font-size="12" fill="#CBD5E1">• Crash Recovery &amp; Retention</text>
+  <text x="326" y="216" font-family="Consolas, monospace" font-size="12" fill="#F7B35B">~8–11 MB RAM · 0.06% CPU</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="583" y1="152" x2="625" y2="152" stroke="#6CB6F5" stroke-width="2.5" />
+  <polygon points="625,146 637,152 625,158" fill="#6CB6F5" />
+
+  <!-- Box 3: Named Pipe IPC -->
+  <rect x="638" y="92" width="170" height="122" rx="12" fill="#162A3D" stroke="#4578A6" />
+  <text x="723" y="122" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#6CB6F5">Named Pipe IPC</text>
+  <text x="723" y="148" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#F1F5F9">\\.\pipe\SsdGuardianIpc</text>
+  <text x="723" y="174" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" fill="#CBD5E1">Local-only SDDL DACL</text>
+  <text x="723" y="194" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" fill="#CBD5E1">No firewall prompt</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="808" y1="152" x2="848" y2="152" stroke="#6CB6F5" stroke-width="2.5" />
+  <polygon points="848,146 860,152 848,158" fill="#6CB6F5" />
+
+  <!-- Box 4: Tauri Desktop + React -->
+  <rect x="861" y="62" width="210" height="182" rx="12" fill="#1A212B" stroke="#364659" />
+  <text x="966" y="90" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#F7B35B">Tauri v2 Desktop UI</text>
+  <text x="878" y="120" font-family="Segoe UI, sans-serif" font-size="12" fill="#CBD5E1">• WebView2 + System Tray</text>
+  <text x="878" y="144" font-family="Segoe UI, sans-serif" font-size="12" fill="#CBD5E1">• 5-Second Dashboard</text>
+  <text x="878" y="168" font-family="Segoe UI, sans-serif" font-size="12" fill="#CBD5E1">• Pixel-Art Capybara</text>
+  <text x="878" y="192" font-family="Segoe UI, sans-serif" font-size="12" fill="#CBD5E1">• Light &amp; Dark Themes</text>
+  <text x="878" y="216" font-family="Segoe UI, sans-serif" font-size="12" fill="#CBD5E1">• Optional Web Bridge</text>
+</svg>

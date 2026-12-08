@@ -2,6 +2,7 @@ use ssd_guardian_service::ipc::{
     query_named_pipe, run_named_pipe_server, IpcRequest, IpcResponse, NAMED_PIPE_PATH,
 };
 use ssd_guardian_service::monitor::{run_monitor_loop, MonitorConfig, SharedMonitorState};
+use ssd_guardian_service::validation::{run_etw_validation_suite, run_soak_monitor};
 use ssd_guardian_service::win_service::{
     format_scm_install_instructions, install_user_autostart, run_as_windows_service,
     uninstall_user_autostart,
@@ -75,6 +76,46 @@ fn main() {
 
     if args.iter().any(|a| a == "--print-service-install") {
         println!("{}", format_scm_install_instructions(&exe));
+        return;
+    }
+
+    if args.iter().any(|a| a == "--validate-etw") {
+        let report = run_etw_validation_suite();
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&report).expect("serialize ETW validation report")
+        );
+        return;
+    }
+
+    if args.iter().any(|a| a == "--soak-monitor") {
+        let arg_val = |flag: &str| -> Option<String> {
+            args.windows(2)
+                .find(|w| w[0] == flag)
+                .map(|w| w[1].clone())
+        };
+        let seconds = arg_val("--seconds")
+            .and_then(|s| s.parse::<u64>().ok())
+            .unwrap_or_else(|| {
+                arg_val("--hours")
+                    .and_then(|h| h.parse::<u64>().ok())
+                    .unwrap_or(24)
+                    * 3600
+            });
+        let interval = arg_val("--interval")
+            .and_then(|s| s.parse::<u64>().ok())
+            .unwrap_or(60);
+        let out_csv = arg_val("--out")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from("ssd_guardian_soak.csv"));
+        let db_path = arg_val("--db")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| MonitorConfig::default().db_path);
+        if let Err(err) = run_soak_monitor(seconds, interval, 5, 60, &db_path, &out_csv) {
+            eprintln!("Soak monitor failed: {err}");
+            std::process::exit(1);
+        }
+        println!("Soak monitoring finished cleanly: {}", out_csv.display());
         return;
     }
 

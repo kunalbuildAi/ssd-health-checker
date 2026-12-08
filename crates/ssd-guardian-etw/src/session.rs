@@ -1,5 +1,7 @@
 use crate::aggregator::{EtwDiskAggregator, EtwDriveStats, EtwProcessStats};
-use crate::parser::{parse_disk_io_type_group1, DiskIoEvent, DISK_IO_PROVIDER_GUID_BYTES};
+use crate::parser::{
+    parse_disk_io_type_group1, DiskIoEvent, DISK_IO_PROVIDER_GUID_BYTES, MS_KERNEL_DISK_GUID_BYTES,
+};
 use serde::{Deserialize, Serialize};
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -9,12 +11,15 @@ use std::thread::{self, JoinHandle};
 
 pub const MAX_ETW_QUEUE_CAPACITY: usize = 8192;
 const EVENT_TRACE_REAL_TIME_MODE: u32 = 0x0000_0100;
+const EVENT_TRACE_SYSTEM_LOGGER_MODE: u32 = 0x0200_0000;
 const PROCESS_TRACE_MODE_REAL_TIME: u32 = 0x0000_0100;
 const PROCESS_TRACE_MODE_EVENT_RECORD: u32 = 0x1000_0000;
 const EVENT_TRACE_CONTROL_STOP: u32 = 1;
 const EVENT_TRACE_FLAG_DISK_IO: u32 = 0x0000_0100;
 const WNODE_FLAG_TRACED_GUID: u32 = 0x0002_0000;
 const EVENT_HEADER_FLAG_64_BIT_HEADER: u16 = 0x0040;
+const EVENT_CONTROL_CODE_ENABLE_PROVIDER: u32 = 1;
+const TRACE_LEVEL_INFORMATION: u8 = 4;
 const SYSTEM_TRACE_CONTROL_GUID_BYTES: [u8; 16] = [
     0xad, 0x4a, 0x81, 0x9e, 0x04, 0x32, 0xd2, 0x11, 0x9a, 0x82, 0x00, 0x60, 0x08, 0xa8, 0x69, 0x39,
 ];
@@ -173,6 +178,16 @@ extern "system" {
         end_time: *const i64,
     ) -> u32;
     fn CloseTrace(trace_handle: u64) -> u32;
+    fn EnableTraceEx2(
+        trace_handle: u64,
+        provider_id: *const u8,
+        control_code: u32,
+        level: u8,
+        match_any_keyword: u64,
+        match_all_keyword: u64,
+        timeout: u32,
+        enable_parameters: *const c_void,
+    ) -> u32;
 }
 
 #[cfg(windows)]
@@ -201,6 +216,7 @@ extern "system" {
 /// Falls back cleanly to `EtwSessionStatus::AccessDenied` when run without Service / Administrator / Performance Log Users privileges.
 pub struct EtwDiskCollector {
     status: EtwSessionStatus,
+    session_name: String,
     queue: Arc<BoundedEtwQueue>,
     aggregator: Arc<Mutex<EtwDiskAggregator>>,
     stop_flag: Arc<AtomicBool>,
@@ -210,7 +226,7 @@ pub struct EtwDiskCollector {
 }
 
 #[cfg(windows)]
-static GLOBAL_ETW_QUEUE: std::sync::OnceLock<Arc<BoundedEtwQueue>> = std::sync::OnceLock::new();
+static ACTIVE_ETW_QUEUE: Mutex<Option<Arc<BoundedEtwQueue>>> = Mutex::new(None);
 
 #[cfg(windows)]
 unsafe extern "system" fn etw_event_record_callback(record: *mut EventRecord) {
@@ -218,7 +234,9 @@ unsafe extern "system" fn etw_event_record_callback(record: *mut EventRecord) {
         return;
     }
     let rec = &*record;
-    if rec.event_header.provider_id != DISK_IO_PROVIDER_GUID_BYTES {
+    let is_classic_disk = rec.event_header.provider_id == DISK_IO_PROVIDER_GUID_BYTES;
+    let is_modern_disk = rec.event_header.provider_id == MS_KERNEL_DISK_GUID_BYTES;
+    if !is_classic_disk && !is_modern_disk {
         return;
     }
     if rec.user_data.is_null() || rec.user_data_length == 0 {
@@ -229,15 +247,24 @@ unsafe extern "system" fn etw_event_record_callback(record: *mut EventRecord) {
         rec.user_data_length as usize,
     );
     let is_64 = (rec.event_header.flags & EVENT_HEADER_FLAG_64_BIT_HEADER) != 0;
+    let opcode = if is_classic_disk {
+        rec.event_header.opcode
+    } else if rec.event_header.opcode != 0 {
+        rec.event_header.opcode
+    } else {
+        rec.event_header.id as u8
+    };
     if let Some(ev) = parse_disk_io_type_group1(
-        rec.event_header.opcode,
+        opcode,
         rec.event_header.process_id,
         rec.event_header.time_stamp,
         is_64,
         payload,
     ) {
-        if let Some(q) = GLOBAL_ETW_QUEUE.get() {
-            let _ = q.try_push(ev);
+        if let Ok(guard) = ACTIVE_ETW_QUEUE.lock() {
+            if let Some(q) = guard.as_ref() {
+                let _ = q.try_push(ev);
+            }
         }
     }
 }
@@ -304,6 +331,7 @@ impl EtwDiskCollector {
                     win32_error: 0,
                     detail: "ETW only supported on Windows".to_string(),
                 },
+                session_name: String::new(),
                 queue,
                 aggregator,
                 stop_flag,
@@ -315,31 +343,31 @@ impl EtwDiskCollector {
 
         #[cfg(windows)]
         {
-            let _ = GLOBAL_ETW_QUEUE.set(Arc::clone(&queue));
-            let session_name = "NT Kernel Logger";
-            let wide_name: Vec<u16> = session_name.encode_utf16().chain(std::iter::once(0)).collect();
-            let prop_size = 120 + wide_name.len() * 2 + 64;
-            let mut props = vec![0u8; prop_size];
+            if let Ok(mut g) = ACTIVE_ETW_QUEUE.lock() {
+                *g = Some(Arc::clone(&queue));
+            }
 
-            props[0..4].copy_from_slice(&(prop_size as u32).to_le_bytes()); // Wnode.BufferSize
-            props[24..40].copy_from_slice(&SYSTEM_TRACE_CONTROL_GUID_BYTES); // Wnode.Guid
-            props[44..48].copy_from_slice(&WNODE_FLAG_TRACED_GUID.to_le_bytes());
-            props[48..52].copy_from_slice(&64u32.to_le_bytes()); // BufferSize (64 KB)
-            props[48 + 16..48 + 20].copy_from_slice(&EVENT_TRACE_REAL_TIME_MODE.to_le_bytes());
-            props[48 + 24..48 + 28].copy_from_slice(&EVENT_TRACE_FLAG_DISK_IO.to_le_bytes());
-            props[48 + 68..48 + 72].copy_from_slice(&120u32.to_le_bytes()); // LoggerNameOffset
+            // Strategy 1: Dedicated Windows 8+ SystemLogger session (`SsdGuardianDiskTrace`)
+            // Avoids colliding with `NT Kernel Logger`.
+            let (session_name, session_handle, start_rc) =
+                try_start_dedicated_system_logger("SsdGuardianDiskTrace")
+                    .or_else(|rc1| {
+                        // Strategy 2: User-named session + EnableTraceEx2(Microsoft-Windows-Kernel-Disk)
+                        // Sanctioned path for Performance Log Users group members.
+                        try_start_kernel_disk_provider_session("SsdGuardianKernelDisk")
+                            .map_err(|rc2| rc1.min(rc2))
+                    })
+                    .unwrap_or_else(|err_rc| (String::new(), 0, err_rc));
 
-            let mut session_handle: u64 = 0;
-            let rc = unsafe { StartTraceW(&mut session_handle, wide_name.as_ptr(), props.as_mut_ptr()) };
-
-            if rc == 5 || rc == 1314 {
+            if start_rc == 5 || start_rc == 1314 {
                 return Self {
                     status: EtwSessionStatus::AccessDenied {
-                        win32_error: rc,
+                        win32_error: start_rc,
                         detail: format!(
-                            "Win32 StartTraceW returned error {rc} (requires Windows Service LocalSystem, Administrator, or Performance Log Users)"
+                            "Win32 StartTraceW/EnableTraceEx2 returned error {start_rc} (requires Windows Service LocalSystem, Administrator, or Performance Log Users)"
                         ),
                     },
+                    session_name: String::new(),
                     queue,
                     aggregator,
                     stop_flag,
@@ -349,13 +377,13 @@ impl EtwDiskCollector {
                 };
             }
 
-            if rc != 0 && rc != 183 {
-                // 183 = ERROR_ALREADY_EXISTS (attach to running NT Kernel Logger if permitted)
+            if start_rc != 0 && start_rc != 183 {
                 return Self {
                     status: EtwSessionStatus::Failed {
-                        win32_error: rc,
-                        detail: format!("Win32 StartTraceW failed with error {rc}"),
+                        win32_error: start_rc,
+                        detail: format!("Win32 StartTraceW failed with error {start_rc}"),
                     },
+                    session_name: String::new(),
                     queue,
                     aggregator,
                     stop_flag,
@@ -404,6 +432,7 @@ impl EtwDiskCollector {
                         win32_error: 5,
                         detail: "OpenTraceW returned INVALID_PROCESSTRACE_HANDLE".to_string(),
                     },
+                    session_name,
                     queue,
                     aggregator,
                     stop_flag,
@@ -423,6 +452,7 @@ impl EtwDiskCollector {
 
             Self {
                 status: EtwSessionStatus::ActiveRealTime,
+                session_name,
                 queue,
                 aggregator,
                 stop_flag,
@@ -468,8 +498,12 @@ impl Drop for EtwDiskCollector {
     fn drop(&mut self) {
         self.stop_flag.store(true, Ordering::Relaxed);
         #[cfg(windows)]
-        if self.trace_handle != 0 {
-            let wide_name: Vec<u16> = "NT Kernel Logger\0".encode_utf16().collect();
+        if self.trace_handle != 0 && !self.session_name.is_empty() {
+            let wide_name: Vec<u16> = self
+                .session_name
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .collect();
             let prop_size = 120 + wide_name.len() * 2 + 64;
             let mut props = vec![0u8; prop_size];
             props[0..4].copy_from_slice(&(prop_size as u32).to_le_bytes());
@@ -490,4 +524,64 @@ impl Drop for EtwDiskCollector {
             let _ = c.join();
         }
     }
+}
+
+#[cfg(windows)]
+fn try_start_dedicated_system_logger(name: &str) -> Result<(String, u64, u32), u32> {
+    let wide_name: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+    let prop_size = 120 + wide_name.len() * 2 + 64;
+    let mut props = vec![0u8; prop_size];
+    props[0..4].copy_from_slice(&(prop_size as u32).to_le_bytes());
+    props[24..40].copy_from_slice(&SYSTEM_TRACE_CONTROL_GUID_BYTES);
+    props[44..48].copy_from_slice(&WNODE_FLAG_TRACED_GUID.to_le_bytes());
+    props[48..52].copy_from_slice(&64u32.to_le_bytes());
+    props[48 + 16..48 + 20]
+        .copy_from_slice(&(EVENT_TRACE_REAL_TIME_MODE | EVENT_TRACE_SYSTEM_LOGGER_MODE).to_le_bytes());
+    props[48 + 24..48 + 28].copy_from_slice(&EVENT_TRACE_FLAG_DISK_IO.to_le_bytes());
+    props[48 + 68..48 + 72].copy_from_slice(&120u32.to_le_bytes());
+
+    let mut handle: u64 = 0;
+    let rc = unsafe { StartTraceW(&mut handle, wide_name.as_ptr(), props.as_mut_ptr()) };
+    if rc == 0 || rc == 183 {
+        Ok((name.to_string(), handle, rc))
+    } else {
+        Err(rc)
+    }
+}
+
+#[cfg(windows)]
+fn try_start_kernel_disk_provider_session(name: &str) -> Result<(String, u64, u32), u32> {
+    let wide_name: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+    let prop_size = 120 + wide_name.len() * 2 + 64;
+    let mut props = vec![0u8; prop_size];
+    props[0..4].copy_from_slice(&(prop_size as u32).to_le_bytes());
+    props[44..48].copy_from_slice(&WNODE_FLAG_TRACED_GUID.to_le_bytes());
+    props[48..52].copy_from_slice(&64u32.to_le_bytes());
+    props[48 + 16..48 + 20].copy_from_slice(&EVENT_TRACE_REAL_TIME_MODE.to_le_bytes());
+    props[48 + 68..48 + 72].copy_from_slice(&120u32.to_le_bytes());
+
+    let mut handle: u64 = 0;
+    let rc = unsafe { StartTraceW(&mut handle, wide_name.as_ptr(), props.as_mut_ptr()) };
+    if rc != 0 && rc != 183 {
+        return Err(rc);
+    }
+    let en_rc = unsafe {
+        EnableTraceEx2(
+            handle,
+            MS_KERNEL_DISK_GUID_BYTES.as_ptr(),
+            EVENT_CONTROL_CODE_ENABLE_PROVIDER,
+            TRACE_LEVEL_INFORMATION,
+            u64::MAX,
+            0,
+            0,
+            std::ptr::null(),
+        )
+    };
+    if en_rc != 0 {
+        unsafe {
+            ControlTraceW(handle, wide_name.as_ptr(), props.as_mut_ptr(), EVENT_TRACE_CONTROL_STOP);
+        }
+        return Err(en_rc);
+    }
+    Ok((name.to_string(), handle, rc))
 }

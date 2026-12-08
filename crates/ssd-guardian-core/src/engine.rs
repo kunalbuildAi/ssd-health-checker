@@ -493,17 +493,21 @@ fn explain_temperature(
     // Case 2: Manufacturer warning threshold known and exceeded, OR warm (>= 60°C) without known threshold.
     let exceeds_known_warning = specs.warning_temp_c.is_some_and(|w| temp_c >= w);
     if exceeds_known_warning || warn_time > 0 || temp_c >= 60 {
-        let is_warm_without_spec = specs.warning_temp_c.is_none() && warn_time == 0;
         let summary = format!(
             "Your SSD is currently reporting {temp_c}°C. This deserves attention, especially if the temperature remains high when your computer is idle.{idle_note}"
         );
-        let what_it_means = if is_warm_without_spec {
-            "NVMe SSDs commonly run warmer than spinning hard drives under load, and we do not have this model's exact manufacturer thermal limits on file. Zero thermal warning minutes have been recorded so far.".to_string()
-        } else {
+        let what_it_means = if exceeds_known_warning {
             format!(
                 "The drive is at or above its configured warning mark ({}°C).",
                 specs.warning_temp_c.unwrap_or(temp_c)
             )
+        } else if let Some(w) = specs.warning_temp_c {
+            format!(
+                "The drive is running warm at {temp_c}°C, which is still {}°C below its hardware-reported warning threshold ({w}°C). Zero thermal warning minutes have been recorded.",
+                w - temp_c
+            )
+        } else {
+            "NVMe SSDs commonly run warmer than spinning hard drives under load, and we do not have this model's exact manufacturer thermal limits on file. Zero thermal warning minutes have been recorded so far.".to_string()
         };
 
         return MetricExplanation {

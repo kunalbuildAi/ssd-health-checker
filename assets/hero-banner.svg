@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="SSD Guardian — Human-Friendly NVMe &amp; SSD Health Intelligence">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#11161C" />
+      <stop offset="60%" stop-color="#18212B" />
+      <stop offset="100%" stop-color="#152822" />
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#24303D" stroke-width="1" opacity="0.55" />
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" rx="18" fill="url(#bg)" />
+  <rect width="1200" height="320" rx="18" fill="url(#grid)" />
+  <rect x="1.5" y="1.5" width="1197" height="317" rx="17" fill="none" stroke="#2F3D4E" stroke-width="2" />
+
+  <!-- Pixel-art Capybara Mascot Card on Left -->
+  <rect x="52" y="48" width="224" height="224" rx="16" fill="#1D2631" stroke="#344456" stroke-width="2" />
+  <g transform="translate(68, 60) scale(8)" shape-rendering="crispEdges">
+    <rect x="4" y="21" width="16" height="1" fill="#0B0F14" />
+    <rect x="5" y="5" width="2" height="2" fill="#6F472B" />
+    <rect x="6" y="6" width="1" height="1" fill="#4A2D19" />
+    <rect x="13" y="4" width="2" height="2" fill="#6F472B" />
+    <rect x="13" y="5" width="1" height="1" fill="#4A2D19" />
+    <rect x="4" y="11" width="12" height="8" fill="#8C5B39" />
+    <rect x="5" y="10" width="10" height="1" fill="#8C5B39" />
+    <rect x="6" y="19" width="2" height="2" fill="#6F472B" />
+    <rect x="12" y="19" width="2" height="2" fill="#6F472B" />
+    <rect x="7" y="6" width="9" height="6" fill="#9E6A44" />
+    <rect x="15" y="7" width="4" height="5" fill="#8C5B39" />
+    <rect x="16" y="8" width="4" height="3" fill="#734A2D" />
+    <rect x="8" y="7" width="5" height="1" fill="#B57E55" />
+    <rect x="6" y="12" width="6" height="2" fill="#9E6A44" />
+    <rect x="19" y="8" width="1" height="2" fill="#2F1D11" />
+    <rect x="18" y="10" width="1" height="1" fill="#4A2D19" />
+    <rect x="13" y="8" width="2" height="1" fill="#23160D" />
+    <rect x="12" y="9" width="1" height="1" fill="#23160D" />
+    <rect x="15" y="9" width="1" height="1" fill="#23160D" />
+    <rect x="13" y="10" width="2" height="1" fill="#E68A6E" />
+    <rect x="9" y="4" width="3" height="2" fill="#F29E2E" />
+    <rect x="10" y="3" width="1" height="1" fill="#3D8C56" />
+  </g>
+
+  <!-- Brand & Pitch -->
+  <rect x="316" y="56" width="228" height="28" rx="14" fill="#153124" stroke="#2D6A49" />
+  <text x="430" y="75" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700" fill="#5DD393">RUST + TAURI v2 + SQLITE WAL</text>
+
+  <text x="316" y="132" font-family="Segoe UI, system-ui, sans-serif" font-size="52" font-weight="800" fill="#F1F5F9" letter-spacing="-1">SSD Guardian</text>
+  <text x="316" y="170" font-family="Segoe UI, system-ui, sans-serif" font-size="21" font-weight="500" fill="#CBD5E1">Understand your SSD in 5 seconds — zero SMART, NVMe, or TBW jargon.</text>
+
+  <!-- Fact Chips -->
+  <g font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="600">
+    <rect x="316" y="204" width="196" height="36" rx="8" fill="#222B37" stroke="#384758" />
+    <text x="414" y="227" text-anchor="middle" fill="#6CB6F5">Real NVMe Log 02h</text>
+
+    <rect x="526" y="204" width="204" height="36" rx="8" fill="#222B37" stroke="#384758" />
+    <text x="628" y="227" text-anchor="middle" fill="#5DD393">100% Local · Zero Cloud</text>
+
+    <rect x="744" y="204" width="186" height="36" rx="8" fill="#222B37" stroke="#384758" />
+    <text x="837" y="227" text-anchor="middle" fill="#F7B35B">~11 MB Daemon RAM</text>
+
+    <rect x="944" y="204" width="196" height="36" rx="8" fill="#222B37" stroke="#384758" />
+    <text x="1042" y="227" text-anchor="middle" fill="#CBD5E1">0.06% Active CPU</text>
+  </g>
+
+  <text x="316" y="274" font-family="Consolas, monospace" font-size="13" fill="#9AA7B8">Reads real SMART health, WCTEMP/CCTEMP, process I/O &amp; 5-question plain-English explanations</text>
+</svg>

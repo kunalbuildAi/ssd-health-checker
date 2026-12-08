@@ -1,4 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  acknowledgeDriveAlert,
+  fetchDriveHistory,
+  fetchDriveReport,
+  fetchMonitoringStatus,
+  getAutostartEnabled,
+  isTauriDesktop,
+  minimizeWindowToTray,
+  sendDesktopAlertNotification,
+  setAutostartEnabled,
+} from "./api/client";
 import { Dashboard } from "./components/Dashboard";
 import crystaldiskinfoFixture from "./data/crystaldiskinfoFixture.json";
 import type {
@@ -43,13 +54,29 @@ const DEFAULT_SCENARIOS: ScenarioOption[] = [
   },
 ];
 
+const ONBOARDING_STORAGE_KEY = "ssd_guardian_onboarding_dismissed_v1";
+
 function detectPreferredTheme(): "light" | "dark" {
-  if (typeof window !== "undefined" && window.matchMedia) {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
+  if (typeof window !== "undefined") {
+    const param = new URLSearchParams(window.location.search).get("theme");
+    if (param === "dark" || param === "light") {
+      return param;
+    }
+    if (window.matchMedia) {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+    }
   }
   return "light";
+}
+
+function detectInitialScenario(inDesktop: boolean): string {
+  if (typeof window !== "undefined") {
+    const param = new URLSearchParams(window.location.search).get("scenario");
+    if (param) return param;
+  }
+  return inDesktop ? "live" : "crystaldiskinfo";
 }
 
 function detectReducedMotion(): boolean {
@@ -60,10 +87,13 @@ function detectReducedMotion(): boolean {
 }
 
 export function App() {
+  const inDesktop = isTauriDesktop();
   const [theme, setTheme] = useState<"light" | "dark">(detectPreferredTheme);
   const [reducedMotion, setReducedMotion] =
     useState<boolean>(detectReducedMotion);
-  const [scenario, setScenario] = useState<string>("crystaldiskinfo");
+  const [scenario, setScenario] = useState<string>(() =>
+    detectInitialScenario(inDesktop)
+  );
   const [scenarios, setScenarios] =
     useState<ScenarioOption[]>(DEFAULT_SCENARIOS);
   const [report, setReport] = useState<DriveIntelligenceReport>(
@@ -75,12 +105,31 @@ export function App() {
   const [usingFallback, setUsingFallback] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [autostart, setAutostart] = useState<boolean>(false);
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
+    try {
+      if (
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("onboarding") === "0"
+      ) {
+        return false;
+      }
+      return localStorage.getItem(ONBOARDING_STORAGE_KEY) !== "true";
+    } catch {
+      return true;
+    }
+  });
+  const lastNotifiedSeverityRef = useRef<string | null>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
   useEffect(() => {
+    if (inDesktop) {
+      void getAutostartEnabled().then(setAutostart);
+      return;
+    }
     let active = true;
     fetch("/api/scenarios")
       .then((res) => (res.ok ? res.json() : Promise.reject()))
@@ -95,22 +144,18 @@ export function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [inDesktop]);
 
   const refreshHistoryAndService = useCallback(async () => {
     try {
-      const [hRes, sRes] = await Promise.all([
-        fetch("/api/history"),
-        fetch("/api/service-status"),
+      const [hData, sData] = await Promise.all([
+        fetchDriveHistory(),
+        fetchMonitoringStatus(),
       ]);
-      if (hRes.ok) {
-        setHistory((await hRes.json()) as HistoryPayload);
-      }
-      if (sRes.ok) {
-        setServiceStatus((await sRes.json()) as ServiceRuntimeStatus);
-      }
+      if (hData) setHistory(hData);
+      if (sData) setServiceStatus(sData);
     } catch {
-      // Standalone mode without local Rust HTTP bridge
+      // Standalone mode without local Rust backend
     }
   }, []);
 
@@ -121,25 +166,31 @@ export function App() {
       setLoading(true);
       setErrorMsg(null);
       try {
-        const res = await fetch(
-          `/api/report?scenario=${encodeURIComponent(scenario)}`
-        );
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(errBody.error || `Server returned ${res.status}`);
-        }
-        const data = (await res.json()) as DriveIntelligenceReport;
+        const data = await fetchDriveReport(scenario);
         if (!cancelled) {
           setReport(data);
           setUsingFallback(false);
+
+          const sev = data.overall_condition.severity;
+          if (
+            !data.is_fixture_data &&
+            (sev === "Warning" || sev === "Critical") &&
+            lastNotifiedSeverityRef.current !== sev
+          ) {
+            lastNotifiedSeverityRef.current = sev;
+            void sendDesktopAlertNotification(
+              `SSD Guardian: ${data.overall_condition.status_label}`,
+              data.primary_concern?.title ?? data.overall_condition.headline
+            );
+          }
+
           if (!data.is_fixture_data) {
             void refreshHistoryAndService();
           } else {
             setHistory(null);
-            void fetch("/api/service-status")
-              .then((r) => (r.ok ? r.json() : null))
+            void fetchMonitoringStatus()
               .then((s) => {
-                if (!cancelled && s) setServiceStatus(s as ServiceRuntimeStatus);
+                if (!cancelled && s) setServiceStatus(s);
               })
               .catch(() => {});
           }
@@ -153,8 +204,8 @@ export function App() {
           } else {
             setErrorMsg(
               err instanceof Error
-                ? `Rust API unavailable (${err.message}). Start ssd-guardian-server to inspect live or alternate scenarios.`
-                : "Rust API unavailable."
+                ? `Backend unavailable (${err.message}). Start ssd-guardian-service/server to inspect live hardware.`
+                : "Backend unavailable."
             );
           }
         }
@@ -174,12 +225,8 @@ export function App() {
   const handleAckAlert = useCallback(
     async (alertId: number) => {
       try {
-        const res = await fetch("/api/alerts/ack", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ alert_id: alertId }),
-        });
-        if (res.ok) {
+        const ok = await acknowledgeDriveAlert(alertId);
+        if (ok) {
           await refreshHistoryAndService();
         }
       } catch {
@@ -188,6 +235,24 @@ export function App() {
     },
     [refreshHistoryAndService]
   );
+
+  const handleToggleAutostart = async () => {
+    try {
+      const next = await setAutostartEnabled(!autostart);
+      setAutostart(next);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to update startup setting");
+    }
+  };
+
+  const dismissOnboarding = () => {
+    setShowOnboarding(false);
+    try {
+      localStorage.setItem(ONBOARDING_STORAGE_KEY, "true");
+    } catch {
+      // Ignore storage failures
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -243,8 +308,57 @@ export function App() {
           >
             {reducedMotion ? "Motion: Reduced" : "Motion: Standard"}
           </button>
+
+          {inDesktop && (
+            <>
+              <button
+                type="button"
+                className="control-btn"
+                aria-pressed={autostart}
+                onClick={handleToggleAutostart}
+              >
+                {autostart ? "Start with Windows: On" : "Start with Windows: Off"}
+              </button>
+              <button
+                type="button"
+                className="control-btn"
+                onClick={() => void minimizeWindowToTray()}
+              >
+                Minimize to tray
+              </button>
+            </>
+          )}
         </div>
       </header>
+
+      {showOnboarding && (
+        <section
+          className="surface-card"
+          aria-label="Welcome to SSD Guardian"
+          style={{ marginBottom: "1rem" }}
+        >
+          <div className="section-header">
+            <h2 className="section-title">Welcome to SSD Guardian</h2>
+            <button
+              type="button"
+              className="control-btn"
+              onClick={dismissOnboarding}
+            >
+              Got it
+            </button>
+          </div>
+          <p className="concern-body" style={{ marginBottom: "0.45rem" }}>
+            SSD Guardian translates hardware telemetry into plain English: your
+            drive condition, any item worth watching, concrete next steps, and
+            which apps write the most data.
+          </p>
+          <p className="action-reason" style={{ margin: 0 }}>
+            {inDesktop
+              ? "Closing this window minimizes SSD Guardian to the system tray while background monitoring continues over firewall-free Named Pipe IPC."
+              : "Switch Source to This PC (Live Hardware & Service IPC) to inspect your actual SSD instead of the CrystalDiskInfo reference fixture."}
+          </p>
+        </section>
+      )}
 
       {(report.is_fixture_data || usingFallback || errorMsg || loading) && (
         <div className="banner-notice" role="status">
@@ -255,7 +369,7 @@ export function App() {
               ? errorMsg
               : report.is_fixture_data
               ? usingFallback
-                ? "Viewing offline CrystalDiskInfo reference fixture (HFS512GEJ9X125N) — start the local Rust server for live Windows storage checks."
+                ? "Viewing offline CrystalDiskInfo reference fixture (HFS512GEJ9X125N) — start the local Rust service for live Windows storage checks."
                 : "Viewing test fixture / scenario preset (not live production telemetry)."
               : "Connected to live local Windows storage telemetry."}
           </span>
