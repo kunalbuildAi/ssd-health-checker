@@ -253,4 +253,75 @@ describe("SSD Guardian Dashboard & Capybara UI", () => {
     });
     expect(store.get("ssd_guardian_onboarding_dismissed_v1")).toBe("true");
   });
+
+  it("supports switching to live mode, manual refresh, and live updates", async () => {
+    const liveReport: DriveIntelligenceReport = {
+      ...fixtureReport,
+      is_fixture_data: false,
+      drive: {
+        ...fixtureReport.drive,
+        model: "LIVE-NVME-TEST",
+      },
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/scenarios")) {
+        return new Response(
+          JSON.stringify([
+            { id: "crystaldiskinfo", label: "Fixture", description: "", is_fixture: true },
+            { id: "live", label: "Live PC", description: "", is_fixture: false },
+          ]),
+          { status: 200 }
+        );
+      }
+      if (url.includes("scenario=live")) {
+        return new Response(JSON.stringify(liveReport), { status: 200 });
+      }
+      if (url.includes("/api/history")) {
+        return new Response(
+          JSON.stringify({ health_points: [], daily_writes: [], alerts: [] }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("/api/service-status")) {
+        return new Response(
+          JSON.stringify({
+            service_mode: "Background Daemon",
+            running: true,
+            uptime_secs: 12,
+            db_path: "test.db",
+            db_transactions_committed: 1,
+            db_pending_items: 0,
+            etw_status: "Active",
+            etw_queue_depth: 0,
+            etw_queue_capacity: 8192,
+            etw_dropped_events: 0,
+            polls_completed: 2,
+            last_poll_utc: null,
+            last_error: null,
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify(fixtureReport), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+    const select = screen.getByLabelText(/Select drive telemetry source/i);
+    fireEvent.change(select, { target: { value: "live" } });
+
+    await waitFor(() => {
+      expect(screen.getByText("LIVE-NVME-TEST")).toBeInTheDocument();
+    });
+    const refreshBtn = screen.getByRole("button", { name: /Refresh now/i });
+    expect(refreshBtn).toBeInTheDocument();
+    fireEvent.click(refreshBtn);
+    await waitFor(() => {
+      const liveCalls = fetchMock.mock.calls.filter(([u]) =>
+        String(u).includes("scenario=live")
+      );
+      expect(liveCalls.length).toBeGreaterThanOrEqual(2);
+    });
+  });
 });

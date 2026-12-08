@@ -1,7 +1,7 @@
 use crate::ipc::{HistoryPayload, IpcRequest, IpcResponse, ServiceRuntimeStatus};
 use crate::nvme_probe::{
     current_iso_timestamp, discover_primary_disk_metadata, probe_nvme_hardware,
-    snapshot_logical_processes, LogicalProcessSnapshot, PsDiskMetadataCache,
+    snapshot_logical_processes_for_drive, LogicalProcessSnapshot, PsDiskMetadataCache,
 };
 use ssd_guardian_core::{
     analyze_drive, AppWriteSample, AttributionKind, ConfidenceLevel, DriveAnalysisInput,
@@ -224,7 +224,7 @@ pub fn run_monitor_loop(
         let now_iso = current_iso_timestamp();
 
         let hw_res = probe_nvme_hardware(&disk_cache);
-        let curr_proc = snapshot_logical_processes(true);
+        let curr_proc = snapshot_logical_processes_for_drive(Some(disk_cache.drive_index));
         let interval_secs = prev_instant
             .map(|i| i.elapsed().as_secs().max(1) as u32)
             .unwrap_or(config.poll_interval_secs.max(1) as u32);

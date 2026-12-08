@@ -159,68 +159,100 @@ export function App() {
     }
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadReport() {
-      setLoading(true);
+  const fetchLiveAndStatus = useCallback(
+    async (
+      targetScenario: string,
+      options?: { silent?: boolean; isCancelled?: () => boolean }
+    ) => {
+      const silent = options?.silent ?? false;
+      const isCancelled = options?.isCancelled ?? (() => false);
+      if (!silent) {
+        setLoading(true);
+      }
       setErrorMsg(null);
       try {
-        const data = await fetchDriveReport(scenario);
-        if (!cancelled) {
-          setReport(data);
-          setUsingFallback(false);
+        const data = await fetchDriveReport(targetScenario);
+        if (isCancelled()) return;
+        setReport(data);
+        setUsingFallback(false);
 
-          const sev = data.overall_condition.severity;
-          if (
-            !data.is_fixture_data &&
-            (sev === "Warning" || sev === "Critical") &&
-            lastNotifiedSeverityRef.current !== sev
-          ) {
-            lastNotifiedSeverityRef.current = sev;
-            void sendDesktopAlertNotification(
-              `SSD Guardian: ${data.overall_condition.status_label}`,
-              data.primary_concern?.title ?? data.overall_condition.headline
-            );
-          }
+        const sev = data.overall_condition.severity;
+        if (
+          !data.is_fixture_data &&
+          (sev === "Warning" || sev === "Critical") &&
+          lastNotifiedSeverityRef.current !== sev
+        ) {
+          lastNotifiedSeverityRef.current = sev;
+          void sendDesktopAlertNotification(
+            `SSD Guardian: ${data.overall_condition.status_label}`,
+            data.primary_concern?.title ?? data.overall_condition.headline
+          );
+        }
 
-          if (!data.is_fixture_data) {
-            void refreshHistoryAndService();
-          } else {
-            setHistory(null);
-            void fetchMonitoringStatus()
-              .then((s) => {
-                if (!cancelled && s) setServiceStatus(s);
-              })
-              .catch(() => {});
-          }
+        if (!data.is_fixture_data) {
+          void refreshHistoryAndService();
+        } else {
+          setHistory(null);
+          void fetchMonitoringStatus()
+            .then((s) => {
+              if (!isCancelled() && s) setServiceStatus(s);
+            })
+            .catch(() => {});
         }
       } catch (err) {
-        if (!cancelled) {
-          if (scenario === "crystaldiskinfo") {
-            setReport(crystaldiskinfoFixture as DriveIntelligenceReport);
-            setUsingFallback(true);
-            setErrorMsg(null);
-          } else {
-            setErrorMsg(
-              err instanceof Error
-                ? `Backend unavailable (${err.message}). Start ssd-guardian-service/server to inspect live hardware.`
-                : "Backend unavailable."
-            );
-          }
+        if (isCancelled()) return;
+        if (targetScenario === "crystaldiskinfo") {
+          setReport(crystaldiskinfoFixture as DriveIntelligenceReport);
+          setUsingFallback(true);
+          setErrorMsg(null);
+        } else {
+          setErrorMsg(
+            err instanceof Error
+              ? `Live backend unavailable (${err.message}). Start ssd-guardian-service or ssd-guardian-server to inspect live hardware.`
+              : "Live backend unavailable."
+          );
         }
       } finally {
-        if (!cancelled) {
+        if (!silent && !isCancelled()) {
           setLoading(false);
         }
       }
+    },
+    [refreshHistoryAndService]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const isCancelled = () => cancelled;
+
+    void fetchLiveAndStatus(scenario, { silent: false, isCancelled });
+
+    if (scenario !== "live") {
+      return () => {
+        cancelled = true;
+      };
     }
 
-    loadReport();
+    // Fast post-startup sync so desktop UI picks up background service once Poll #1 finishes,
+    // followed by 5-second silent live polling matching MonitorConfig.poll_interval_secs.
+    const warmupTimer = window.setTimeout(() => {
+      if (!cancelled) {
+        void fetchLiveAndStatus("live", { silent: true, isCancelled });
+      }
+    }, 1800);
+
+    const pollInterval = window.setInterval(() => {
+      if (!cancelled) {
+        void fetchLiveAndStatus("live", { silent: true, isCancelled });
+      }
+    }, 5000);
+
     return () => {
       cancelled = true;
+      window.clearTimeout(warmupTimer);
+      window.clearInterval(pollInterval);
     };
-  }, [scenario, refreshHistoryAndService]);
+  }, [scenario, fetchLiveAndStatus]);
 
   const handleAckAlert = useCallback(
     async (alertId: number) => {
@@ -286,6 +318,17 @@ export function App() {
               </option>
             ))}
           </select>
+
+          {scenario === "live" && (
+            <button
+              type="button"
+              className="control-btn"
+              onClick={() => void fetchLiveAndStatus("live", { silent: false })}
+              disabled={loading}
+            >
+              {loading ? "Refreshing..." : "Refresh now"}
+            </button>
+          )}
 
           <button
             type="button"

@@ -193,10 +193,14 @@ $part = if ($disk) { Get-Partition -DiskNumber ([int]$disk.DeviceId) -ErrorActio
         },
     };
 
-    let Ok(out) = Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-Command", script])
-        .output()
-    else {
+    let mut cmd = Command::new("powershell");
+    cmd.args(["-NoProfile", "-NonInteractive", "-Command", script]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    let Ok(out) = cmd.output() else {
         return fallback;
     };
     let Ok(meta) = serde_json::from_str::<PsDiskMetadata>(String::from_utf8_lossy(&out.stdout).trim()) else {
@@ -353,6 +357,11 @@ pub fn probe_nvme_hardware(_cache: &PsDiskMetadataCache) -> Result<HardwareProbe
 
 #[cfg(windows)]
 pub fn snapshot_logical_processes(include_phys_perf: bool) -> LogicalProcessSnapshot {
+    snapshot_logical_processes_for_drive(if include_phys_perf { Some(0) } else { None })
+}
+
+#[cfg(windows)]
+pub fn snapshot_logical_processes_for_drive(drive_index: Option<u32>) -> LogicalProcessSnapshot {
     let mut samples = HashMap::new();
     let mut total_processes = 0usize;
     let mut accessible_processes = 0usize;
@@ -426,8 +435,8 @@ pub fn snapshot_logical_processes(include_phys_perf: bool) -> LogicalProcessSnap
         unsafe { CloseHandle(snap) };
     }
 
-    let (physical_read_bytes, physical_write_bytes) = if include_phys_perf {
-        query_physical_disk_perf_raw()
+    let (physical_read_bytes, physical_write_bytes) = if let Some(idx) = drive_index {
+        query_physical_disk_perf_raw_for(idx)
     } else {
         (None, None)
     };
@@ -443,7 +452,12 @@ pub fn snapshot_logical_processes(include_phys_perf: bool) -> LogicalProcessSnap
 }
 
 #[cfg(not(windows))]
-pub fn snapshot_logical_processes(_include_phys_perf: bool) -> LogicalProcessSnapshot {
+pub fn snapshot_logical_processes(include_phys_perf: bool) -> LogicalProcessSnapshot {
+    snapshot_logical_processes_for_drive(if include_phys_perf { Some(0) } else { None })
+}
+
+#[cfg(not(windows))]
+pub fn snapshot_logical_processes_for_drive(_drive_index: Option<u32>) -> LogicalProcessSnapshot {
     LogicalProcessSnapshot {
         samples: HashMap::new(),
         total_processes: 0,
@@ -457,8 +471,10 @@ pub fn snapshot_logical_processes(_include_phys_perf: bool) -> LogicalProcessSna
 const IOCTL_DISK_PERFORMANCE: u32 = 0x0007_0020;
 
 #[cfg(windows)]
-fn query_physical_disk_perf_raw() -> (Option<u64>, Option<u64>) {
-    let wide: Vec<u16> = "\\\\.\\PhysicalDrive0\0".encode_utf16().collect();
+fn query_physical_disk_perf_raw_for(drive_index: u32) -> (Option<u64>, Option<u64>) {
+    let wide: Vec<u16> = format!("\\\\.\\PhysicalDrive{drive_index}\0")
+        .encode_utf16()
+        .collect();
     let handle = unsafe {
         CreateFileW(
             wide.as_ptr(),

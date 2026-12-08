@@ -124,6 +124,7 @@ extern "system" {
     ) -> i32;
     fn FlushFileBuffers(h_file: *mut c_void) -> i32;
     fn CloseHandle(h_object: *mut c_void) -> i32;
+    fn WaitNamedPipeW(lp_named_pipe_name: *const u16, n_time_out: u32) -> i32;
     fn GetLastError() -> u32;
     fn LocalFree(h_mem: *mut c_void) -> *mut c_void;
 }
@@ -253,24 +254,45 @@ where
     Ok(())
 }
 
+#[cfg(windows)]
+const ERROR_PIPE_BUSY: u32 = 231;
+
 /// Send a typed request to the background service over the restricted local Named Pipe.
 #[cfg(windows)]
 pub fn query_named_pipe(pipe_name: &str, req: &IpcRequest) -> Result<IpcResponse, String> {
     let wide_pipe: Vec<u16> = pipe_name.encode_utf16().chain(std::iter::once(0)).collect();
-    let handle = unsafe {
-        CreateFileW(
-            wide_pipe.as_ptr(),
-            GENERIC_READ | GENERIC_WRITE,
-            0,
-            std::ptr::null_mut(),
-            OPEN_EXISTING,
-            0,
-            std::ptr::null_mut(),
-        )
-    };
+    let mut handle: *mut c_void = std::ptr::null_mut();
+    let mut last_err = 0u32;
+
+    for attempt in 0..16 {
+        let candidate = unsafe {
+            CreateFileW(
+                wide_pipe.as_ptr(),
+                GENERIC_READ | GENERIC_WRITE,
+                0,
+                std::ptr::null_mut(),
+                OPEN_EXISTING,
+                0,
+                std::ptr::null_mut(),
+            )
+        };
+        if candidate as isize != INVALID_HANDLE_VALUE && !candidate.is_null() {
+            handle = candidate;
+            break;
+        }
+        last_err = unsafe { GetLastError() };
+        if last_err == ERROR_PIPE_BUSY && attempt < 15 {
+            unsafe {
+                WaitNamedPipeW(wide_pipe.as_ptr(), 250);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            continue;
+        }
+        return Err(format!("Named pipe unavailable (Win32 error {last_err})"));
+    }
+
     if handle as isize == INVALID_HANDLE_VALUE || handle.is_null() {
-        let err = unsafe { GetLastError() };
-        return Err(format!("Named pipe unavailable (Win32 error {err})"));
+        return Err(format!("Named pipe unavailable (Win32 error {last_err})"));
     }
 
     struct HandleGuard(*mut c_void);
