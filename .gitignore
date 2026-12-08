@@ -1,0 +1,23 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Node / Vite frontend
+/node_modules/
+/dist/
+*.tsbuildinfo
+
+# Local databases & runtime logs
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# OS / Editor
+.DS_Store
+Thumbs.db

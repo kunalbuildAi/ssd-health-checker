@@ -1,0 +1,9 @@
+[workspace]
+members = [
+    "crates/ssd-guardian-core",
+    "crates/ssd-guardian-storage",
+    "crates/ssd-guardian-etw",
+    "crates/ssd-guardian-service",
+    "crates/ssd-guardian-server",
+]
+resolver = "2"

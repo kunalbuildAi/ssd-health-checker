@@ -1,0 +1,689 @@
+﻿{
+  "drive": {
+    "model": "HFS512GEJ9X125N",
+    "capacity_gb": 512.1,
+    "interface": "NVMe",
+    "pcie_link": "4.0 x4",
+    "firmware": "51022A20",
+    "drive_letter": "C:"
+  },
+  "overall_condition": {
+    "status_label": "Good (Check Warmth)",
+    "severity": "Attention",
+    "diagnostic_context": "UnusualButPotentiallyHarmless",
+    "headline": "Your SSD is healthy overall, with one item to watch.",
+    "summary": "Core health, media integrity, and critical warning checks are clean, though a monitored condition deserves a quick check.",
+    "confidence_level": "High"
+  },
+  "primary_concern": {
+    "metric_id": "temperature",
+    "title": "Your SSD is running warm.",
+    "explanation": "Your SSD is currently reporting 64°C. This deserves attention, especially if the temperature remains high when your computer is idle.",
+    "severity": "Attention",
+    "diagnostic_context": "UnusualButPotentiallyHarmless",
+    "action_required_now": false
+  },
+  "action_plan": [
+    {
+      "id": "temperature_0",
+      "text": "Check temperature when the computer is idle.",
+      "reason": "Drive Temperature",
+      "urgency": "WhenConvenient",
+      "related_metric_id": "temperature"
+    },
+    {
+      "id": "temperature_1",
+      "text": "Check SSD cooling and heatsink installation.",
+      "reason": "Drive Temperature",
+      "urgency": "WhenConvenient",
+      "related_metric_id": "temperature"
+    },
+    {
+      "id": "temperature_2",
+      "text": "Check whether applications are generating sustained disk activity.",
+      "reason": "Drive Temperature",
+      "urgency": "WhenConvenient",
+      "related_metric_id": "temperature"
+    },
+    {
+      "id": "temperature_3",
+      "text": "Monitor for thermal warnings or throttling.",
+      "reason": "Drive Temperature",
+      "urgency": "WhenConvenient",
+      "related_metric_id": "temperature"
+    },
+    {
+      "id": "unsafe_shutdowns_0",
+      "text": "Check for unexpected power interruptions.",
+      "reason": "Unexpected Shutdowns",
+      "urgency": "KeepMonitoring",
+      "related_metric_id": "unsafe_shutdowns"
+    },
+    {
+      "id": "unsafe_shutdowns_1",
+      "text": "Review Windows shutdown and restart events.",
+      "reason": "Unexpected Shutdowns",
+      "urgency": "KeepMonitoring",
+      "related_metric_id": "unsafe_shutdowns"
+    },
+    {
+      "id": "unsafe_shutdowns_2",
+      "text": "Avoid forcing power-offs where possible.",
+      "reason": "Unexpected Shutdowns",
+      "urgency": "KeepMonitoring",
+      "related_metric_id": "unsafe_shutdowns"
+    }
+  ],
+  "app_writes": {
+    "apps": [
+      {
+        "app_name": "Docker",
+        "data_written_bytes": 18000000000,
+        "data_written_display": "18 GB",
+        "measurement_period_minutes": 30,
+        "baseline_display": "2.4 GB",
+        "baseline_ratio": 7.5,
+        "is_unusual": true,
+        "attribution": "Direct",
+        "attribution_label": "Direct attribution",
+        "pid": null,
+        "process_start_time": null,
+        "read_bytes": null,
+        "read_bytes_display": null,
+        "sampling_interval_secs": 1800,
+        "write_rate_bytes_per_min": 600000000,
+        "write_rate_display": "600 MB/min",
+        "associated_drive": null,
+        "attribution_confidence": "Medium",
+        "io_scope": "SimulatedFixtureIo",
+        "io_scope_label": "Simulated fixture sample",
+        "provenance": "SimulatedFixtureValue",
+        "explanation": "Docker has written 18 GB in the last 30 minutes. This is higher than its usual activity.",
+        "nand_write_note": "Application-level writes measure data sent by software to the operating system and are not necessarily identical to physical NAND flash writes due to caching, compression, and write amplification."
+      },
+      {
+        "app_name": "Windows Pagefile / Kernel",
+        "data_written_bytes": 940000000,
+        "data_written_display": "940 MB",
+        "measurement_period_minutes": 30,
+        "baseline_display": "800 MB",
+        "baseline_ratio": 1.175,
+        "is_unusual": false,
+        "attribution": "Unattributed",
+        "attribution_label": "Unattributed / system-level",
+        "pid": null,
+        "process_start_time": null,
+        "read_bytes": null,
+        "read_bytes_display": null,
+        "sampling_interval_secs": 1800,
+        "write_rate_bytes_per_min": 31333333,
+        "write_rate_display": "31 MB/min",
+        "associated_drive": null,
+        "attribution_confidence": "Low",
+        "io_scope": "SimulatedFixtureIo",
+        "io_scope_label": "Simulated fixture sample",
+        "provenance": "SimulatedFixtureValue",
+        "explanation": "Windows Pagefile / Kernel has written 940 MB in the last 30 minutes, which matches its typical activity.",
+        "nand_write_note": "Application-level writes measure data sent by software to the operating system and are not necessarily identical to physical NAND flash writes due to caching, compression, and write amplification."
+      },
+      {
+        "app_name": "Browser Cache",
+        "data_written_bytes": 620000000,
+        "data_written_display": "620 MB",
+        "measurement_period_minutes": 30,
+        "baseline_display": "550 MB",
+        "baseline_ratio": 1.1272727272727272,
+        "is_unusual": false,
+        "attribution": "Estimated",
+        "attribution_label": "Estimated attribution",
+        "pid": null,
+        "process_start_time": null,
+        "read_bytes": null,
+        "read_bytes_display": null,
+        "sampling_interval_secs": 1800,
+        "write_rate_bytes_per_min": 20666666,
+        "write_rate_display": "21 MB/min",
+        "associated_drive": null,
+        "attribution_confidence": "Low",
+        "io_scope": "SimulatedFixtureIo",
+        "io_scope_label": "Simulated fixture sample",
+        "provenance": "SimulatedFixtureValue",
+        "explanation": "Browser Cache has written 620 MB in the last 30 minutes, which matches its typical activity.",
+        "nand_write_note": "Application-level writes measure data sent by software to the operating system and are not necessarily identical to physical NAND flash writes due to caching, compression, and write amplification."
+      }
+    ],
+    "total_attributed_bytes": 19560000000,
+    "total_attributed_display": "19.6 GB",
+    "has_unusual_activity": true,
+    "nand_amplification_explanation": "Application-level writes measure data sent by software to the operating system and are not necessarily identical to physical NAND flash writes due to caching, compression, and write amplification."
+  },
+  "endurance_summary": {
+    "health_pct": 89,
+    "percentage_used": 11,
+    "total_written_gb": 86008,
+    "total_written_gib": null,
+    "total_written_display": "86 TB (86,008 GB)",
+    "total_read_gb": 115549,
+    "total_read_gib": null,
+    "total_read_display": "116 TB (115,549 GB)",
+    "rated_tbw_tb": null,
+    "rated_tbw_display": "Not provided by drive/spec",
+    "endurance_note": "Your drive reports 11% of its rated endurance consumed. This is an endurance indicator, not a guaranteed prediction of remaining physical life, and no manufacturer TBW limit was provided."
+  },
+  "capybara": {
+    "state": "Worried",
+    "state_label": "Needs Attention",
+    "headline": "Your SSD is running warm.",
+    "message": "Your SSD is currently reporting 64°C. This deserves attention, especially if the temperature remains high when your computer is idle.",
+    "reassurance": "Your drive is still operating normally—no need to panic, just check the suggested steps when you can."
+  },
+  "metrics": [
+    {
+      "metric_id": "ssd_health",
+      "technical_name": "Percentage Used / Health",
+      "friendly_name": "SSD Health",
+      "title": "Your SSD is in good condition.",
+      "value": {
+        "kind": "Percentage",
+        "data": 89
+      },
+      "display_value": "89% (11% used)",
+      "unit": "%",
+      "severity": "Good",
+      "status_label": "Good",
+      "diagnostic_context": "NormalOperatingBehavior",
+      "explanation": {
+        "summary": "Your drive reports 11% of its rated endurance consumed. This is an endurance indicator, not a guaranteed prediction of remaining physical life.",
+        "what_is_happening": "The drive reports 89% remaining health indicator (11% of its rated endurance consumed).",
+        "what_it_means": "Percentage Used is a manufacturer-defined counter estimating how much rated flash wear has occurred compared with the drive's design specification. It is not a countdown clock to failure.",
+        "is_it_concerning": "No. This endurance reading is well within normal operating range.",
+        "what_user_should_do": "Nothing needs to be done right now.",
+        "action_required_now": false,
+        "action_now_summary": "No immediate action needed."
+      },
+      "recommended_actions": [
+        "Continue normal use and keep regular backups."
+      ],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "High",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": null,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "temperature",
+      "technical_name": "Composite Temperature",
+      "friendly_name": "Drive Temperature",
+      "title": "Your SSD is running warm.",
+      "value": {
+        "kind": "Integer",
+        "data": 64
+      },
+      "display_value": "64°C",
+      "unit": "°C",
+      "severity": "Attention",
+      "status_label": "Warm",
+      "diagnostic_context": "UnusualButPotentiallyHarmless",
+      "explanation": {
+        "summary": "Your SSD is currently reporting 64°C. This deserves attention, especially if the temperature remains high when your computer is idle.",
+        "what_is_happening": "The drive's composite sensor currently reads 64°C (with 0 warning minutes and 0 critical minutes recorded).",
+        "what_it_means": "NVMe SSDs commonly run warmer than spinning hard drives under load, and we do not have this model's exact manufacturer thermal limits on file. Zero thermal warning minutes have been recorded so far.",
+        "is_it_concerning": "It is not an immediate failure, and the drive has not flagged a thermal limit, but staying this warm at idle can cause thermal throttling over time.",
+        "what_user_should_do": "Check the temperature again after the computer sits idle for 10 minutes, and verify airflow or heatsink contact if it stays warm.",
+        "action_required_now": false,
+        "action_now_summary": "Worth checking soon—re-check when idle; no emergency shutdown needed."
+      },
+      "recommended_actions": [
+        "Check temperature when the computer is idle.",
+        "Check SSD cooling and heatsink installation.",
+        "Check whether applications are generating sustained disk activity.",
+        "Monitor for thermal warnings or throttling."
+      ],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "Medium",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": null,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "lifetime_writes",
+      "technical_name": "Data Units Written / Total Host Writes",
+      "friendly_name": "Lifetime Data Written",
+      "title": "Your SSD has written 86 TB.",
+      "value": {
+        "kind": "Unsigned",
+        "data": 86008
+      },
+      "display_value": "86 TB (86,008 GB)",
+      "unit": "GB",
+      "severity": "Good",
+      "status_label": "Informational",
+      "diagnostic_context": "NormalOperatingBehavior",
+      "explanation": {
+        "summary": "This is the total data written to the drive since it was first used. We cannot determine whether this is excessive without knowing its rated endurance.",
+        "what_is_happening": "The controller has recorded 86,008 GB (86.0 TB) of host writes over the drive's life.",
+        "what_it_means": "Every save, update, download, and browser cache write adds to this cumulative counter. Without the manufacturer's official TBW specification, we cannot judge whether this total is high or low.",
+        "is_it_concerning": "By itself, a cumulative write total is not an error. Check the drive's Percentage Used (endurance indicator) for hardware-reported wear.",
+        "what_user_should_do": "No action needed unless an app is writing unusually large amounts of data every day.",
+        "action_required_now": false,
+        "action_now_summary": "No immediate action needed."
+      },
+      "recommended_actions": [
+        "Check app-level write activity if you want to see which programs write the most today."
+      ],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "Medium",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": null,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "lifetime_reads",
+      "technical_name": "Data Units Read / Total Host Reads",
+      "friendly_name": "Lifetime Data Read",
+      "title": "Your SSD has read 116 TB.",
+      "value": {
+        "kind": "Unsigned",
+        "data": 115549
+      },
+      "display_value": "116 TB (115,549 GB)",
+      "unit": "GB",
+      "severity": "Good",
+      "status_label": "Normal",
+      "diagnostic_context": "NormalOperatingBehavior",
+      "explanation": {
+        "summary": "Your SSD has read 115,549 GB of data since first use. Reading data does not wear out flash memory cells the way writing does.",
+        "what_is_happening": "The drive recorded 115,549 GB of cumulative host reads.",
+        "what_it_means": "Reads reflect normal loading of Windows, apps, and files. Unlike writes, reading does not consume program/erase cycles.",
+        "is_it_concerning": "No. High read volume is normal for an active computer.",
+        "what_user_should_do": "Nothing needs to be done.",
+        "action_required_now": false,
+        "action_now_summary": "No immediate action needed."
+      },
+      "recommended_actions": [],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "High",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": null,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "unsafe_shutdowns",
+      "technical_name": "Unsafe Shutdowns",
+      "friendly_name": "Unexpected Shutdowns",
+      "title": "Your SSD has recorded 370 unsafe shutdowns.",
+      "value": {
+        "kind": "Unsigned",
+        "data": 370
+      },
+      "display_value": "370 events",
+      "unit": "events",
+      "severity": "Notice",
+      "status_label": "Historical Count",
+      "diagnostic_context": "UnusualButPotentiallyHarmless",
+      "explanation": {
+        "summary": "The drive has recorded 370 shutdown events that were not considered safe. No new increase was detected in the current check; this reflects cumulative history over the drive's lifetime.",
+        "what_is_happening": "The SSD logged 370 power losses or sleep/shutdown transitions where it did not receive a standard standby-immediate command first.",
+        "what_it_means": "Some laptops and Windows fast-startup or sleep transitions also increment this counter on certain drives, in addition to power cuts or holding the power button. This counter alone does not prove hardware harm.",
+        "is_it_concerning": "A high lifetime number without active increases or media errors is worth keeping an eye on, rather than a sign of hardware failure.",
+        "what_user_should_do": "Use standard Start menu shutdowns, check battery/outlet stability, and watch whether this number grows over time.",
+        "action_required_now": false,
+        "action_now_summary": "No emergency action; monitor whether the count increases over time."
+      },
+      "recommended_actions": [
+        "Check for unexpected power interruptions.",
+        "Review Windows shutdown and restart events.",
+        "Avoid forcing power-offs where possible."
+      ],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "High",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": null,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "media_errors",
+      "technical_name": "Media and Data Integrity Errors",
+      "friendly_name": "Media Errors",
+      "title": "No media errors reported.",
+      "value": {
+        "kind": "Unsigned",
+        "data": 0
+      },
+      "display_value": "0 errors",
+      "unit": "errors",
+      "severity": "Good",
+      "status_label": "Good",
+      "diagnostic_context": "NormalOperatingBehavior",
+      "explanation": {
+        "summary": "Your SSD currently reports zero media and data integrity errors.",
+        "what_is_happening": "The controller has detected 0 unrecoverable media or data integrity errors.",
+        "what_it_means": "Data stored on and read from the flash memory matches internal error-correction checks cleanly.",
+        "is_it_concerning": "No. Zero media errors is the ideal result.",
+        "what_user_should_do": "Nothing needs to be done right now.",
+        "action_required_now": false,
+        "action_now_summary": "No immediate action needed."
+      },
+      "recommended_actions": [],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "High",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": {
+        "label": "NVMe Integrity Target",
+        "value": "0 errors",
+        "source": "NVMe Specification"
+      },
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "critical_warning",
+      "technical_name": "Critical Warning",
+      "friendly_name": "Critical Hardware Warnings",
+      "title": "No critical hardware warnings reported.",
+      "value": {
+        "kind": "Unsigned",
+        "data": 0
+      },
+      "display_value": "0 (None)",
+      "unit": null,
+      "severity": "Good",
+      "status_label": "Good",
+      "diagnostic_context": "NormalOperatingBehavior",
+      "explanation": {
+        "summary": "The drive's NVMe critical warning field is currently zero.",
+        "what_is_happening": "All hardware critical-warning flags on the SSD controller are clear (0x00).",
+        "what_it_means": "The drive is not reporting low spare blocks, read-only lockout, reliability degradation, or critical temperature failure.",
+        "is_it_concerning": "No. Everything in the hardware warning register is clear.",
+        "what_user_should_do": "Nothing needs to be done right now.",
+        "action_required_now": false,
+        "action_now_summary": "No immediate action needed."
+      },
+      "recommended_actions": [],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "High",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": {
+        "label": "NVMe Warning Register",
+        "value": "0x00 (all flags clear)",
+        "source": "NVMe Specification"
+      },
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "available_spare",
+      "technical_name": "Available Spare / Threshold",
+      "friendly_name": "Reserve Spare Capacity",
+      "title": "Reserve spare capacity is full at 100%.",
+      "value": {
+        "kind": "Percentage",
+        "data": 100
+      },
+      "display_value": "100% (threshold 10%)",
+      "unit": "%",
+      "severity": "Good",
+      "status_label": "Good",
+      "diagnostic_context": "NormalOperatingBehavior",
+      "explanation": {
+        "summary": "Your SSD has 100% of its reserve spare capacity available, well above the drive's 10% minimum threshold.",
+        "what_is_happening": "Available spare stands at 100%, compared with a controller threshold of 10%.",
+        "what_it_means": "SSDs keep extra hidden blocks to swap in if any flash cells wear out. 100% means those reserves are untouched.",
+        "is_it_concerning": "No. All factory reserve blocks remain available above the minimum threshold.",
+        "what_user_should_do": "Nothing needs to be done right now.",
+        "action_required_now": false,
+        "action_now_summary": "No immediate action needed."
+      },
+      "recommended_actions": [],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "High",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": {
+        "label": "Available Spare Threshold",
+        "value": "10%",
+        "source": "Drive NVMe Firmware"
+      },
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "power_on_hours",
+      "technical_name": "Power On Hours",
+      "friendly_name": "Total Active Time",
+      "title": "Your SSD has been powered on for 5,919 hours.",
+      "value": {
+        "kind": "Unsigned",
+        "data": 5919
+      },
+      "display_value": "5,919 hrs (~247 days)",
+      "unit": "hours",
+      "severity": "Good",
+      "status_label": "Informational",
+      "diagnostic_context": "NormalOperatingBehavior",
+      "explanation": {
+        "summary": "This drive has been powered on for 5,919 hours (roughly 247 full days of runtime).",
+        "what_is_happening": "Cumulative powered-on duration is 5,919 hours.",
+        "what_it_means": "Shows how long the drive has been actively powered since manufacture.",
+        "is_it_concerning": "No. Operating hours alone do not indicate wear or failure.",
+        "what_user_should_do": "Nothing needs to be done.",
+        "action_required_now": false,
+        "action_now_summary": "No immediate action needed."
+      },
+      "recommended_actions": [],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "High",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": null,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "power_on_count",
+      "technical_name": "Power Cycles",
+      "friendly_name": "Power-On Count",
+      "title": "Your SSD has started up 6,860 times.",
+      "value": {
+        "kind": "Unsigned",
+        "data": 6860
+      },
+      "display_value": "6,860 cycles",
+      "unit": "cycles",
+      "severity": "Good",
+      "status_label": "Informational",
+      "diagnostic_context": "NormalOperatingBehavior",
+      "explanation": {
+        "summary": "The drive has completed 6,860 power-on cycles, including sleep/wake transitions.",
+        "what_is_happening": "Cumulative power cycle count is 6,860.",
+        "what_it_means": "Modern laptops wake and sleep the NVMe controller frequently for power saving, which increments this counter.",
+        "is_it_concerning": "No. High power cycle counts are common on modern Windows power-managed systems.",
+        "what_user_should_do": "Nothing needs to be done.",
+        "action_required_now": false,
+        "action_now_summary": "No immediate action needed."
+      },
+      "recommended_actions": [],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "High",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": null,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "error_info_log_entries",
+      "technical_name": "Number of Error Information Log Entries",
+      "friendly_name": "Controller Error Log",
+      "title": "Controller error log is empty.",
+      "value": {
+        "kind": "Unsigned",
+        "data": 0
+      },
+      "display_value": "0 entries",
+      "unit": "entries",
+      "severity": "Good",
+      "status_label": "Good",
+      "diagnostic_context": "NormalOperatingBehavior",
+      "explanation": {
+        "summary": "The drive has logged zero controller error entries.",
+        "what_is_happening": "Error Information Log Entries count is 0.",
+        "what_it_means": "Tracks command or controller error records over the drive's lifetime.",
+        "is_it_concerning": "No. Zero entries means no controller errors have been logged.",
+        "what_user_should_do": "Nothing needs to be done.",
+        "action_required_now": false,
+        "action_now_summary": "No immediate action needed."
+      },
+      "recommended_actions": [],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "High",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": null,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "warning_composite_temp_time",
+      "technical_name": "Warning Composite Temperature Time",
+      "friendly_name": "Time Above Warning Temp",
+      "title": "Zero minutes spent above warning temperature.",
+      "value": {
+        "kind": "Unsigned",
+        "data": 0
+      },
+      "display_value": "0 minutes",
+      "unit": "minutes",
+      "severity": "Good",
+      "status_label": "Good",
+      "diagnostic_context": "NormalOperatingBehavior",
+      "explanation": {
+        "summary": "The drive has spent 0 minutes at or above the manufacturer's internal warning temperature threshold.",
+        "what_is_happening": "Warning temperature duration is 0 minutes.",
+        "what_it_means": "Counts total lifetime minutes where composite temperature exceeded the firmware's warning threshold.",
+        "is_it_concerning": "No. Even if the drive currently feels warm, it has not crossed the firmware's warning threshold.",
+        "what_user_should_do": "Keep airflow clear and watch current temperature when idle.",
+        "action_required_now": false,
+        "action_now_summary": "No immediate action needed."
+      },
+      "recommended_actions": [],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "High",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": null,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "critical_composite_temp_time",
+      "technical_name": "Critical Composite Temperature Time",
+      "friendly_name": "Time Above Critical Temp",
+      "title": "Zero minutes spent at critical temperature.",
+      "value": {
+        "kind": "Unsigned",
+        "data": 0
+      },
+      "display_value": "0 minutes",
+      "unit": "minutes",
+      "severity": "Good",
+      "status_label": "Good",
+      "diagnostic_context": "NormalOperatingBehavior",
+      "explanation": {
+        "summary": "The drive has never reached its firmware's critical temperature threshold (0 minutes).",
+        "what_is_happening": "Critical temperature duration is 0 minutes.",
+        "what_it_means": "Counts minutes where the SSD reached extreme temperature limits set by the manufacturer.",
+        "is_it_concerning": "No. Zero critical thermal minutes recorded.",
+        "what_user_should_do": "Nothing needs to be done.",
+        "action_required_now": false,
+        "action_now_summary": "No immediate action needed."
+      },
+      "recommended_actions": [],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "High",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": null,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "temperature_sensor_1",
+      "technical_name": "Temperature Sensor 1",
+      "friendly_name": "Secondary Temperature Sensor",
+      "title": "Secondary Temperature Sensor is 58°C.",
+      "value": {
+        "kind": "Integer",
+        "data": 58
+      },
+      "display_value": "58°C",
+      "unit": "°C",
+      "severity": "Notice",
+      "status_label": "Moderately Warm",
+      "diagnostic_context": "UnusualButPotentiallyHarmless",
+      "explanation": {
+        "summary": "Secondary sensor reports approximately 58°C.",
+        "what_is_happening": "Temperature Sensor 1 reads 58°C, typically measuring NAND flash or controller board area.",
+        "what_it_means": "Secondary sensors help distinguish a hot controller chip from cooler flash memory modules.",
+        "is_it_concerning": "Within typical active operating range.",
+        "what_user_should_do": "Monitor alongside primary composite temperature.",
+        "action_required_now": false,
+        "action_now_summary": "No immediate action needed."
+      },
+      "recommended_actions": [],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "Medium",
+      "provenance": "SimulatedFixtureValue",
+      "manufacturer_threshold": null,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": true
+    },
+    {
+      "metric_id": "temperature_sensor_2",
+      "technical_name": "Temperature Sensor 2",
+      "friendly_name": "Third Temperature Sensor",
+      "title": "Third Temperature Sensor data is unavailable.",
+      "value": null,
+      "display_value": "Not supported or unavailable",
+      "unit": "°C",
+      "severity": "Unknown",
+      "status_label": "Unavailable",
+      "diagnostic_context": "InsufficientInformation",
+      "explanation": {
+        "summary": "This optional secondary temperature sensor is not implemented on this drive.",
+        "what_is_happening": "This optional secondary temperature sensor is not implemented on this drive.",
+        "what_it_means": "This device or telemetry collector did not supply a valid value for this metric. A missing value is never treated as zero.",
+        "is_it_concerning": "We cannot evaluate this specific metric without a valid reading.",
+        "what_user_should_do": "Check whether your drive firmware or collector permissions support this sensor, and rely on supported metrics in the meantime.",
+        "action_required_now": false,
+        "action_now_summary": "No immediate action required from this missing reading alone."
+      },
+      "recommended_actions": [
+        "Verify telemetry permissions or run with standard storage access if live collection is disabled."
+      ],
+      "data_source": "CrystalDiskInfoFixture",
+      "confidence_level": "Unknown",
+      "provenance": "UnsupportedValue",
+      "manufacturer_threshold": null,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "supported": false
+    }
+  ],
+  "is_fixture_data": true,
+  "data_source": "CrystalDiskInfoFixture",
+  "generated_at": "2026-12-08T10:00:00Z",
+  "diagnostics": {
+    "collector_status": "Fixture Mode (Not Live Hardware)",
+    "last_successful_collection": "2026-12-08T10:00:00Z",
+    "ssd_detection_status": "Fixture device profile: HFS512GEJ9X125N",
+    "smart_access_status": "Simulated CrystalDiskInfo fixture dataset",
+    "process_monitoring_status": "Simulated fixture process samples (3 entries)",
+    "unsupported_metrics": [
+      "Third Temperature Sensor"
+    ],
+    "collection_errors": [],
+    "measurement_source": "Simulated / Reference Fixture",
+    "last_update_time": "2026-12-08T10:00:00Z",
+    "is_live_hardware": false,
+    "physical_disk_delta": null
+  }
+}

@@ -1,0 +1,12 @@
+[package]
+name = "ssd-guardian-server"
+version = "0.1.0"
+edition = "2021"
+description = "Local HTTP/JSON bridge and IPC client for SSD Guardian UI."
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+ssd-guardian-core = { path = "../ssd-guardian-core" }
+ssd-guardian-service = { path = "../ssd-guardian-service" }
+ssd-guardian-storage = { path = "../ssd-guardian-storage" }

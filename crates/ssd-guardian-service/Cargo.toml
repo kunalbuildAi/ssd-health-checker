@@ -1,0 +1,20 @@
+[package]
+name = "ssd-guardian-service"
+version = "0.1.0"
+edition = "2021"
+description = "Windows background SSD monitoring service with ETW, SQLite WAL persistence, and restricted Named Pipe IPC."
+
+[lib]
+name = "ssd_guardian_service"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ssd-guardian-service"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+ssd-guardian-core = { path = "../ssd-guardian-core" }
+ssd-guardian-etw = { path = "../ssd-guardian-etw" }
+ssd-guardian-storage = { path = "../ssd-guardian-storage" }

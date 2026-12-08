@@ -1,0 +1,9 @@
+[package]
+name = "ssd-guardian-etw"
+version = "0.1.0"
+edition = "2021"
+description = "Windows ETW DiskIo consumer, bounded event queue, and double-count-safe process/drive aggregator."
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+ssd-guardian-core = { path = "../ssd-guardian-core" }

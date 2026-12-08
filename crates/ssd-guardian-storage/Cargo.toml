@@ -1,0 +1,11 @@
+[package]
+name = "ssd-guardian-storage"
+version = "0.1.0"
+edition = "2021"
+description = "Persistent SQLite WAL storage with batched writes, migrations, retention, and crash recovery."
+
+[dependencies]
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+ssd-guardian-core = { path = "../ssd-guardian-core" }
